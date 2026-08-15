@@ -1,5 +1,6 @@
 import socket
 import threading
+import signal
 
 HOST, PORT = "192.168.1.7", 9999
 
@@ -29,14 +30,8 @@ def handle_client(client):
         try:
             message = client.recv(4096)
             broadcast(message)
-
         except:
-            index = clients.index(client)
-            clients.remove(client)
-            client.close()
-            nickname = nicknames[index]
-            broadcast(f"{FONT_COLOR['DARK_GRAY']}{nickname} left the chat!{FONT_COLOR['RESET']}".encode("utf-8"))
-            nicknames.remove(nickname)
+            remove_client(client)
             break
 
 def receive_client():
@@ -56,5 +51,22 @@ def receive_client():
         thread = threading.Thread(target=handle_client, args=(client,))
         thread.start()
 
+def remove_client(client):
+    index = clients.index(client)
+    clients.remove(client)
+    client.close()
+    nickname = nicknames[index]
+    broadcast(f"{FONT_COLOR['DARK_GRAY']}{nickname} left the chat!{FONT_COLOR['RESET']}".encode("utf-8"))
+    nicknames.remove(nickname)
+
+def handle_interrupt(signum, frame):
+    """handle SIGINT (Ctrl+C) and close all clients"""
+    print(f"\n{FONT_COLOR['DARK_GRAY']}Closing server...{FONT_COLOR['RESET']}")
+    for client in clients:
+        client.close()
+    s.close()
+    exit(0)
+
 if __name__ == "__main__":
+    signal.signal(signal.SIGINT, handle_interrupt)
     receive_client()
